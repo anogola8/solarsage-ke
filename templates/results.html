@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SolarSage KE - Results</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px;
+           margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1, h2 { color: #0b3d91; }
+    h2 { margin-top: 1.5rem; }
+    .card { border: 1px solid #ccc; border-radius: 6px; padding: 1rem;
+            margin-bottom: 1rem; }
+    .sev-critical { border-left: 6px solid #b00020; background: #fdecef; }
+    .sev-high     { border-left: 6px solid #c94a00; }
+    .sev-moderate { border-left: 6px solid #b8860b; }
+    .sev-low      { border-left: 6px solid #2e7d32; }
+    .conf { font-weight: 600; }
+    details { margin: 1rem 0; }
+    pre { background: #f5f5f5; padding: 0.75rem; overflow-x: auto;
+          font-size: 0.85rem; border-radius: 4px; white-space: pre-wrap; }
+    .safety { background: #fff3cd; border-left: 4px solid #b8860b;
+              padding: 0.75rem; margin: 1rem 0; }
+    .hint { color: #555; font-size: 0.85rem; }
+    a { color: #0b3d91; }
+  </style>
+</head>
+<body>
+  <h1>Diagnostic Results</h1>
+
+  <div class="safety">
+    <strong>Important:</strong> This is advisory information derived from a
+    knowledge base. It does not replace a qualified solar technician.
+    If you see burning, sparks, smoke, or a swollen battery, stop and contact
+    a technician immediately.
+  </div>
+
+  {% if diagnoses %}
+    <h2>Ranked Possible Causes</h2>
+    {% for d in diagnoses %}
+      <div class="card sev-{{ d.severity }}">
+        <div>
+          <strong>{{ d.conclusion.replace('_', ' ').title() }}</strong>
+          - confidence {{ (d.confidence * 100) | round | int }}%
+          | severity: {{ d.severity }}
+          | rule: {{ d.rule_id }}
+        </div>
+        <p>{{ d.explanation }}</p>
+        <p><em>Recommended action:</em> {{ d.action }}</p>
+        <p class="hint">Source: {{ d.source }}</p>
+      </div>
+    {% endfor %}
+  {% else %}
+    <p><strong>No rule matched the supplied evidence.</strong>
+       More observation may be needed, or this symptom combination is outside
+       the current knowledge base. Consider answering more questions or
+       consulting a technician.</p>
+  {% endif %}
+
+  <details>
+    <summary><strong>Forward chaining trace</strong></summary>
+    <pre>{{ trace | join('\n') }}</pre>
+  </details>
+
+  <details>
+    <summary><strong>Backward chaining proof for top diagnosis</strong></summary>
+    {% if backward %}
+      <pre>{{ backward | join('\n') }}</pre>
+    {% else %}
+      <p>No backward proof available.</p>
+    {% endif %}
+  </details>
+
+  <details>
+    <summary><strong>Facts supplied by the user</strong></summary>
+    <pre>{% for k, v in facts.items() %}{{ k }} = {{ v }}
+{% endfor %}</pre>
+  </details>
+
+  <p><a href="/">Start a new diagnosis</a></p>
+</body>
+</html>

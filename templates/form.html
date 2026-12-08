@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>SolarSage KE - Diagnosis</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 780px;
+           margin: 2rem auto; padding: 0 1rem; color: #1a1a1a; }
+    h1 { color: #0b3d91; }
+    .warn { background: #fff3cd; border-left: 4px solid #b8860b;
+            padding: 0.75rem; margin: 1rem 0; font-size: 0.95rem; }
+    fieldset { border: 1px solid #ccc; margin-bottom: 1rem; padding: 0.75rem 1rem; }
+    legend { font-weight: 600; }
+    .row { margin: 0.5rem 0; }
+    label { display: block; margin-bottom: 0.25rem; }
+    input[type=text], input[type=number], select { width: 100%; padding: 0.4rem; box-sizing: border-box; }
+    button { background: #0b3d91; color: #fff; padding: 0.6rem 1.2rem;
+             border: none; border-radius: 4px; cursor: pointer; font-size: 1rem; }
+    button:hover { background: #082a66; }
+    .hint { color: #555; font-size: 0.85rem; }
+  </style>
+</head>
+<body>
+  <h1>SolarSage KE - Diagnostic Interview</h1>
+  <p class="hint">Answer only what you can observe safely. Do not open live
+     electrical equipment. If you see burning, sparks, or a swollen battery,
+     contact a qualified technician immediately.</p>
+
+  <div class="warn">
+    <strong>Safety:</strong> This tool provides advisory information only.
+    It does not replace a qualified solar technician.
+  </div>
+
+  <form method="post">
+    <fieldset>
+      <legend>System and Environmental Observations</legend>
+      {% for key, label, kind in questions[:6] %}
+        <div class="row">
+          <label for="{{ key }}">{{ label }}</label>
+          {% if kind == 'yesno' %}
+            <select name="{{ key }}" id="{{ key }}">
+              <option value="">(unknown / skip)</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          {% elif kind == 'number' %}
+            <input type="number" step="0.1" min="0" name="{{ key }}" id="{{ key }}">
+          {% else %}
+            <input type="text" name="{{ key }}" id="{{ key }}">
+          {% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    <fieldset>
+      <legend>Controller</legend>
+      {% for key, label, kind in questions[6:10] %}
+        <div class="row">
+          <label for="{{ key }}">{{ label }}</label>
+          {% if kind == 'yesno' %}
+            <select name="{{ key }}" id="{{ key }}">
+              <option value="">(unknown / skip)</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          {% else %}
+            <input type="text" name="{{ key }}" id="{{ key }}">
+          {% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    <fieldset>
+      <legend>Battery</legend>
+      {% for key, label, kind in questions[10:13] %}
+        <div class="row">
+          <label for="{{ key }}">{{ label }}</label>
+          {% if kind == 'yesno' %}
+            <select name="{{ key }}" id="{{ key }}">
+              <option value="">(unknown / skip)</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          {% elif kind == 'number' %}
+            <input type="number" step="0.1" min="0" name="{{ key }}" id="{{ key }}">
+          {% else %}
+            <input type="text" name="{{ key }}" id="{{ key }}">
+          {% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    <fieldset>
+      <legend>Inverter and Load</legend>
+      {% for key, label, kind in questions[13:] %}
+        <div class="row">
+          <label for="{{ key }}">{{ label }}</label>
+          {% if kind == 'yesno' %}
+            <select name="{{ key }}" id="{{ key }}">
+              <option value="">(unknown / skip)</option>
+              <option value="yes">Yes</option>
+              <option value="no">No</option>
+            </select>
+          {% else %}
+            <input type="text" name="{{ key }}" id="{{ key }}">
+          {% endif %}
+        </div>
+      {% endfor %}
+    </fieldset>
+
+    <button type="submit">Run Diagnosis</button>
+  </form>
+</body>
+</html>
