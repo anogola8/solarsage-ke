@@ -1,6 +1,8 @@
-import { ReactNode, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import type { ReactNode } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "./auth";
+import api from "./api";
 
 const baseNavItems = [
   { path: "/", label: "Command Center", icon: "M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" },
@@ -19,6 +21,20 @@ export default function Layout({ children }: { children: ReactNode }) {
   const isExpert = user?.role === "expert" || user?.is_staff;
   const isTech = user?.role === "technician" || isExpert;
   const [isOffline, setIsOffline] = useState(false);
+  const [notifs, setNotifs] = useState<any[]>([]);
+  const [showNotifs, setShowNotifs] = useState(false);
+
+  useEffect(() => {
+    api.get("/api/auth/notifications/").then(r => setNotifs(r.data)).catch(() => {});
+  }, [location.pathname]);
+
+  const unread = notifs.filter(n => !n.read).length;
+
+  async function markRead() {
+    setShowNotifs(false);
+    await api.post("/api/auth/notifications/");
+    setNotifs(notifs.map(n => ({ ...n, read: true })));
+  }
 
   useEffect(() => {
     const handleOffline = () => setIsOffline(true);
@@ -63,13 +79,19 @@ export default function Layout({ children }: { children: ReactNode }) {
                 </Link>
               );
             })}
+            <div className="pt-4 mt-4 border-t border-slate-800">
+              <Link to="/settings" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all ${location.pathname === "/settings" ? "bg-brand-600 text-white" : "hover:bg-slate-900 hover:text-white"}`}>
+                <svg className="w-5 h-5 opacity-80" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /></svg>
+                Settings
+              </Link>
+            </div>
           </nav>
           <div className="p-4 border-t border-slate-800 bg-slate-900/50">
             <div className="flex items-center gap-3 mb-4">
               <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-sm font-bold text-white uppercase shadow-sm">{user?.username?.[0]}</div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-medium text-white truncate">{user?.username}</p>
-                <p className="text-xs text-brand-400 truncate capitalize">{user?.role}</p>
+                <p className="text-xs text-brand-400 truncate capitalize">{user?.role} · {user?.tier}</p>
               </div>
             </div>
             <button onClick={logout} className="w-full text-left px-3 py-2 text-sm text-slate-400 hover:text-red-400 hover:bg-slate-900 rounded-lg transition-colors flex items-center gap-2">
@@ -87,7 +109,31 @@ export default function Layout({ children }: { children: ReactNode }) {
               <span className="font-semibold text-slate-800">{activeLabel}</span>
             </div>
             <div className="flex items-center gap-4 text-sm font-medium text-slate-600">
-               <span className="flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${isOffline ? "bg-red-500" : "bg-emerald-500 animate-pulse"}`}></span> {isOffline ? "Engine Offline" : "Engine Online"}</span>
+              <span className="flex items-center gap-1.5"><span className={`w-2 h-2 rounded-full ${isOffline ? "bg-red-500" : "bg-emerald-500 animate-pulse"}`}></span> {isOffline ? "Engine Offline" : "Engine Online"}</span>
+              <div className="relative">
+                <button onClick={() => setShowNotifs(!showNotifs)} className="relative p-1.5 rounded-lg hover:bg-slate-100">
+                  <svg className="w-5 h-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+                  {unread > 0 && <span className="absolute -top-0.5 -right-0.5 bg-red-500 text-white text-[10px] font-bold rounded-full w-4 h-4 flex items-center justify-center">{unread}</span>}
+                </button>
+                {showNotifs && (
+                  <div className="absolute right-0 top-12 w-80 bg-white rounded-lg shadow-xl border border-slate-200 z-50">
+                    <div className="p-3 border-b border-slate-200 flex items-center justify-between">
+                      <span className="font-semibold text-sm">Notifications</span>
+                      <button onClick={markRead} className="text-xs text-brand-600 hover:underline">Mark all read</button>
+                    </div>
+                    <div className="max-h-80 overflow-y-auto">
+                      {notifs.length === 0 ? (
+                        <div className="p-6 text-center text-slate-500 text-sm">No notifications yet.</div>
+                      ) : notifs.map(n => (
+                        <div key={n.id} className={`p-3 border-b border-slate-100 ${n.read ? "" : "bg-brand-50/30"}`}>
+                          <p className="text-sm font-medium text-slate-900">{n.title}</p>
+                          <p className="text-xs text-slate-500 mt-0.5">{n.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
             </div>
           </header>
           <div className="flex-1 overflow-y-auto p-8">
@@ -98,3 +144,4 @@ export default function Layout({ children }: { children: ReactNode }) {
     </div>
   );
 }
+

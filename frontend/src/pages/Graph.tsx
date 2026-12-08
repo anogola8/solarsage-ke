@@ -30,15 +30,20 @@ function FaultNode({ data }: any) {
 export default function Graph() {
   const [nodes, setNodes] = useState<Node[]>([]);
   const [edges, setEdges] = useState<Edge[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     Promise.all([api.get("/api/knowledge/relationships/"), api.get("/api/knowledge/faults/")]).then(([rRel, rFault]) => {
-      const faultMap = Object.fromEntries(rFault.data.results.map((f: any) => [f.key, f.severity]));
+      // Handle both paginated {results: []} and raw [] formats
+      const rels = rRel.data.results || rRel.data || [];
+      const faults = rFault.data.results || rFault.data || [];
+      
+      const faultMap = Object.fromEntries(faults.map((f: any) => [f.key, f.severity]));
       const seenNodes = new Map<string, any>();
       const cols = { component: 0, fault: 0 };
       const newEdges: Edge[] = [];
 
-      for (const rel of rRel.data.results) {
+      for (const rel of rels) {
         const fromId = `c-${rel.from_frame_name}`;
         seenNodes.set(fromId, { label: rel.from_frame_name, kind: "component", type: "System Component" });
         const toId = rel.to_fault_key ? `f-${rel.to_fault_key}` : `c-${rel.to_component_name}`;
@@ -60,11 +65,13 @@ export default function Graph() {
       const newNodes: Node[] = [];
       for (const [id, info] of seenNodes) {
         const isFault = info.kind === "fault";
-        newNodes.push({ id, type: info.kind, position: { x: isFault ? 550 : 50, y: cols[info.kind]++ * 110 + 50 }, data: info });
+        newNodes.push({ id, type: info.kind, position: { x: isFault ? 550 : 50, y: cols[info.kind as "component" | "fault"]++ * 110 + 50 }, data: info });
       }
       setNodes(newNodes); setEdges(newEdges);
-    });
+    }).finally(() => setLoading(false));
   }, []);
+
+  if (loading) return <div className="p-8 text-slate-500">Loading graph...</div>;
 
   return (
     <div className="-m-8 h-[calc(100vh-4rem)] bg-slate-950 flex flex-col">

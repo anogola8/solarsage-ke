@@ -5,7 +5,9 @@ export default function Analytics() {
   const [data, setData] = useState<any>(null);
 
   useEffect(() => {
-    api.get("/api/analytics/").then(r => setData(r.data)).catch(() => {});
+    api.get("/api/analytics/")
+      .then(r => setData(r.data))
+      .catch(console.error);
   }, []);
 
   if (!data) return <div className="p-8 text-slate-500">Loading analytics engine...</div>;

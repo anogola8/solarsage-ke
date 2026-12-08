@@ -8,14 +8,18 @@ export default function Rules() {
 
   useEffect(() => {
     api.get("/api/knowledge/rules/")
-      .then((r) => setRules(r.data.results))
+      .then((r) => {
+        // Handle BOTH paginated {results: []} and raw [] formats
+        setRules(r.data.results || r.data || []);
+      })
+      .catch(console.error)
       .finally(() => setLoading(false));
   }, []);
 
   const filtered = rules.filter(r => 
-    r.name.toLowerCase().includes(search.toLowerCase()) || 
-    r.rule_id.toLowerCase().includes(search.toLowerCase()) || 
-    r.conclusion_fault_key.toLowerCase().includes(search.toLowerCase())
+    r.name?.toLowerCase().includes(search.toLowerCase()) || 
+    r.rule_id?.toLowerCase().includes(search.toLowerCase()) || 
+    r.conclusion_fault_key?.toLowerCase().includes(search.toLowerCase())
   );
 
   if (loading) return <div className="p-8 text-slate-500">Loading library...</div>;
@@ -57,8 +61,8 @@ export default function Rules() {
                 <tr key={r.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-6 py-4 font-mono text-xs font-medium text-slate-700">{r.rule_id}</td>
                   <td className="px-6 py-4 font-medium text-slate-900">{r.name}</td>
-                  <td className="px-6 py-4 font-mono text-xs text-brand-600 bg-brand-50/30">{r.conclusion_fault_key}</td>
-                  <td className="px-6 py-4 font-semibold text-slate-700">{r.confidence_weight.toFixed(2)}</td>
+                  <td className="px-6 py-4 font-mono text-xs text-brand-600 bg-brand-50/30">{r.conclusion_fault_key || r.conclusion_fault}</td>
+                  <td className="px-6 py-4 font-semibold text-slate-700">{r.confidence_weight?.toFixed(2)}</td>
                   <td className="px-6 py-4 text-slate-500 font-mono text-xs">v{r.version}</td>
                   <td className="px-6 py-4">
                     {r.expert_reviewed ? (

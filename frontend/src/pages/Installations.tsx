@@ -11,7 +11,10 @@ export default function Installations() {
 
   function fetchInstallations() {
     setLoading(true);
-    api.get("/api/installations/").then(r => setInstallations(r.data.results)).finally(() => setLoading(false));
+    api.get("/api/installations/")
+      .then(r => setInstallations(r.data.results || r.data || []))
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }
 
   async function handleCreate(e: React.FormEvent) {

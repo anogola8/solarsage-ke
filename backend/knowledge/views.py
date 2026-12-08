@@ -1,5 +1,6 @@
 from rest_framework import viewsets, permissions
 from rest_framework.permissions import IsAuthenticatedOrReadOnly
+from rest_framework.pagination import PageNumberPagination
 
 from .models import (
     ComponentFrame, Symptom, Fault, Rule, RuleAudit, Relationship,
@@ -8,6 +9,10 @@ from .serializers import (
     ComponentFrameSerializer, SymptomSerializer, FaultSerializer,
     RuleSerializer, RuleAuditSerializer, RelationshipSerializer,
 )
+
+
+class NoPagination(PageNumberPagination):
+    page_size = None
 
 
 class IsExpertOrReadOnly(IsAuthenticatedOrReadOnly):
@@ -31,6 +36,7 @@ class SymptomViewSet(viewsets.ModelViewSet):
     queryset = Symptom.objects.all()
     serializer_class = SymptomSerializer
     permission_classes = [IsExpertOrReadOnly]
+    pagination_class = None  # <-- return all symptoms
 
 
 class FaultViewSet(viewsets.ModelViewSet):
@@ -47,8 +53,6 @@ class RuleViewSet(viewsets.ModelViewSet):
     def perform_update(self, serializer):
         reason = self.request.data.get("reason", "Manual edit via API")
         instance = serializer.save()
-        # The signal creates an audit row during save() with changed_by=None.
-        # Attribute that newest row to the acting user and store the reason.
         audit = instance.audits.order_by("-changed_at").first()
         if audit and audit.changed_by is None:
             audit.changed_by = self.request.user

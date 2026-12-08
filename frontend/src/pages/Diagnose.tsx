@@ -28,14 +28,14 @@ export default function Diagnose() {
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    Promise.all([
-      api.get("/api/knowledge/symptoms/"),
-      api.get("/api/installations/")
-    ]).then(([rSym, rInst]) => {
-      setAllSymptoms(rSym.data.results);
-      setInstallations(rInst.data.results);
-      setLoading(false);
-    });
+    Promise.all([api.get("/api/knowledge/symptoms/"), api.get("/api/installations/")])
+      .then(([rSym, rInst]) => {
+        // Handle BOTH paginated and non-paginated responses
+        setAllSymptoms(rSym.data.results || rSym.data || []);
+        setInstallations(rInst.data.results || rInst.data || []);
+      })
+      .catch(console.error)
+      .finally(() => setLoading(false));
   }, []);
 
   function startFlow(catId: string) {
@@ -58,7 +58,6 @@ export default function Diagnose() {
     try {
       const payload: any = { symptoms: answers };
       if (selectedAsset) payload.installation = selectedAsset;
-      
       const { data } = await api.post("/api/sessions/run/", payload);
       nav(`/result/${data.id}`);
     } catch {
@@ -81,7 +80,6 @@ export default function Diagnose() {
           <p className="text-slate-500 text-lg max-w-2xl mx-auto">Select an asset to diagnose, or just run a general diagnostic flow.</p>
         </div>
 
-        {/* Asset Selector */}
         <div className="mb-8 bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex items-center gap-4 max-w-2xl mx-auto">
           <svg className="w-6 h-6 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" /></svg>
           <div className="flex-1">
@@ -111,7 +109,8 @@ export default function Diagnose() {
     );
   }
 
-  const categorySymptoms = allSymptoms.filter((s) => SYMPTOM_MAP[selectedCategory!]?.includes(s.key));
+  const mappedKeys = SYMPTOM_MAP[selectedCategory!] || [];
+  const categorySymptoms = allSymptoms.filter((s) => mappedKeys.includes(s.key));
   const isCritical = answers["burning_smell"] === true || answers["battery_swollen_case"] === true;
 
   return (
@@ -126,6 +125,11 @@ export default function Diagnose() {
       </div>
 
       <div className="flex-1 overflow-y-auto space-y-4 pr-2 pb-6">
+        {categorySymptoms.length === 0 && (
+          <div className="bg-slate-100 p-6 rounded-xl text-center text-slate-500">
+            No symptoms mapped for this category yet.
+          </div>
+        )}
         {categorySymptoms.map((s) => (
           <div key={s.key} className={`bg-white p-5 rounded-xl border transition-all ${answers[s.key] !== undefined ? "border-brand-400 shadow-[0_0_0_1px_rgba(43,93,224,1)] bg-brand-50/10" : "border-slate-200 shadow-sm"}`}>
             <label className="block text-sm font-medium text-slate-900 mb-3">{s.question_text}</label>
